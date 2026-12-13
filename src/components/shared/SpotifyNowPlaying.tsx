@@ -37,7 +37,7 @@ const FALLBACK_TRACK: SpotifyTrack = {
 };
 
 function formatTime(ms?: number): string {
-  if (!ms || isNaN(ms)) return "0:00";
+  if (!ms || Number.isNaN(ms) || ms <= 0) return "0:00";
   const totalSec = Math.floor(ms / 1000);
   const min = Math.floor(totalSec / 60);
   const sec = totalSec % 60;

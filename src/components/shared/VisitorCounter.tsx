@@ -6,19 +6,24 @@ function getOrInitCount(): number {
   // Each new browser session = new visit
   const SESSION_KEY = "pf_visited_session";
   const COUNT_KEY = "pf_visitor_count";
-
-  const alreadyVisited = sessionStorage.getItem(SESSION_KEY);
-  const raw = localStorage.getItem(COUNT_KEY);
   // Seed with a realistic base so it doesn't start at 0 for first user
   const base = 843;
-  let count = raw ? parseInt(raw, 10) : base;
 
-  if (!alreadyVisited) {
-    count += 1;
-    sessionStorage.setItem(SESSION_KEY, "1");
-    localStorage.setItem(COUNT_KEY, String(count));
+  try {
+    const alreadyVisited = sessionStorage.getItem(SESSION_KEY);
+    const raw = localStorage.getItem(COUNT_KEY);
+    const parsed = raw ? parseInt(raw, 10) : NaN;
+    let count = Number.isFinite(parsed) && parsed >= 0 ? parsed : base;
+
+    if (!alreadyVisited) {
+      count += 1;
+      sessionStorage.setItem(SESSION_KEY, "1");
+      localStorage.setItem(COUNT_KEY, String(count));
+    }
+    return count;
+  } catch {
+    return base;
   }
-  return count;
 }
 
 export function VisitorCounter() {

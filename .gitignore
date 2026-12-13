@@ -29,3 +29,9 @@ pnpm-debug.log*
 config.bat
 .superpowers/
 docs/
+
+# Test artifacts & reports
+coverage/
+playwright-report/
+test-results/
+.test-tmp/

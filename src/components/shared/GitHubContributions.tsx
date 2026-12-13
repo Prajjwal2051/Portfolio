@@ -23,11 +23,17 @@ function useLastCommit(username: string, refreshKey = 0) {
   const [commit, setCommit] = useState<LastCommit | null>(null);
 
   useEffect(() => {
-    fetch(`https://api.github.com/users/${username}/events?per_page=30`)
-      .then((r) => r.json())
+    const controller = new AbortController();
+    fetch(`https://api.github.com/users/${username}/events?per_page=30`, {
+      signal: controller.signal,
+    })
+      .then((r) => {
+        if (!r.ok) throw new Error(`GitHub events error: ${r.status}`);
+        return r.json();
+      })
       .then((events: any[]) => {
         if (!Array.isArray(events)) return;
-        const push = events.find((e) => e.type === "PushEvent");
+        const push = events.find((e) => e?.type === "PushEvent" && e.payload);
         if (push) {
           const latestCommit = push.payload.commits?.at(-1);
           setCommit({
@@ -41,6 +47,8 @@ function useLastCommit(username: string, refreshKey = 0) {
         }
       })
       .catch(() => null);
+
+    return () => controller.abort();
   }, [username, refreshKey]);
 
   return commit;
@@ -50,10 +58,15 @@ function useTopRepos(username: string, count = 6, refreshKey = 0) {
   const [repos, setRepos] = useState<Repo[]>([]);
 
   useEffect(() => {
+    const controller = new AbortController();
     fetch(
       `https://api.github.com/users/${username}/repos?per_page=100&sort=pushed`,
+      { signal: controller.signal },
     )
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw new Error(`GitHub repos error: ${r.status}`);
+        return r.json();
+      })
       .then((data: Repo[]) => {
         if (!Array.isArray(data)) return;
         const sorted = data
@@ -66,6 +79,8 @@ function useTopRepos(username: string, count = 6, refreshKey = 0) {
         setRepos(sorted.slice(0, count));
       })
       .catch(() => null);
+
+    return () => controller.abort();
   }, [username, count, refreshKey]);
 
   return repos;
