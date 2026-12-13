@@ -1,6 +1,6 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { Copy, Send } from "lucide-react";
 import { portfolioData } from "@/data/portfolio";
 import { SectionHeading } from "@/components/shared/SectionHeading";
@@ -16,13 +16,28 @@ export function Contact() {
   const [toastMessage, setToastMessage] = useState(
     "email copied to clipboard!",
   );
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hideToast = useCallback(() => setToastVisible(false), []);
 
-  const copyEmail = () => {
-    navigator.clipboard.writeText(portfolioData.email);
-    setToastMessage("email copied to clipboard!");
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  const copyEmail = async () => {
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error("Clipboard API unavailable");
+      }
+      await navigator.clipboard.writeText(portfolioData.email);
+      setToastMessage("email copied to clipboard!");
+    } catch {
+      setToastMessage("unable to copy email");
+    }
     setToastVisible(false);
-    setTimeout(() => setToastVisible(true), 10);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToastVisible(true), 10);
   };
 
   return (
